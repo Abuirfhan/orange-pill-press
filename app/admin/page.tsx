@@ -1,20 +1,24 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabase'
 
 export default function AdminLogin() {
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const router = useRouter()
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
-      localStorage.setItem('admin_auth', 'true')
-      router.push('/admin/posts')
-    } else {
-      setError('Invalid password')
+    setError('')
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      setError(error.message)
+      return
     }
+    localStorage.setItem('admin_auth', 'true')
+    router.push('/admin/posts')
   }
 
   return (
@@ -32,6 +36,19 @@ export default function AdminLogin() {
 
         <div style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: '4px', padding: '2rem' }}>
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="Email"
+              required
+              style={{
+                width: '100%', height: '48px', background: 'var(--bg3)',
+                border: '1px solid var(--border)', borderRadius: '2px',
+                color: 'var(--white)', fontSize: '0.9rem', padding: '0 1rem',
+                boxSizing: 'border-box',
+              }}
+            />
             <div>
               <label style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: 'var(--muted)', letterSpacing: '0.1em', textTransform: 'uppercase', display: 'block', marginBottom: '0.5rem' }}>
                 Password
